@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/ev-api/:op", "destination": "/api/ev?op=:op" },
+    { "source": "/((?!api/|ev-api/).*)", "destination": "/index.html" }
+  ]
+}

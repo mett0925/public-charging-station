@@ -17,7 +17,12 @@ const useFavorites = () => {
   const [favorites, setFavorites] = useState(getStoredFavorites);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(favorites));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(favorites));
+    } catch (e) {
+      // 용량 초과·사생활 보호 모드: 이번 세션 메모리에는 남아 있으니 경고만
+      console.warn("즐겨찾기를 저장하지 못했어요", e);
+    }
   }, [favorites]);
 
   const add = useCallback((station) => {

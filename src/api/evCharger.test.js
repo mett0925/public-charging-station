@@ -1,5 +1,14 @@
-import { expect, test } from "vitest";
-import { parseStations } from "./evCharger";
+import { expect, test, vi } from "vitest";
+import { fetchStations, parseStations } from "./evCharger";
+
+test("HTTP 오류와 인증 오류를 구분해 던진다", async () => {
+  const respond = (ok, status, body) => vi.fn().mockResolvedValue({ ok, status, text: async () => body });
+  vi.stubGlobal("fetch", respond(false, 502, "<html>Bad Gateway</html>"));
+  await expect(fetchStations("11")).rejects.toThrow("HTTP 502");
+  vi.stubGlobal("fetch", respond(true, 200, "<returnAuthMsg>SERVICE_KEY_IS_NOT_REGISTERED</returnAuthMsg>"));
+  await expect(fetchStations("11")).rejects.toThrow("API 인증 오류: SERVICE_KEY_IS_NOT_REGISTERED");
+  vi.unstubAllGlobals();
+});
 
 test("충전기 행을 충전소 단위로 묶고, 삭제된 충전기는 뺀다", () => {
   const row = (statId, chgerId, extra = {}) => ({

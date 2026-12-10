@@ -98,13 +98,15 @@ export const fetchStations = async (zcode, signal) => {
   });
   const res = await fetch(`/ev-api/getChargerInfo?${params}`, { signal });
   const text = await res.text();
+  // 인증키 오류 등은 dataType과 상관없이 XML로 옴
+  const authMsg = text.match(/<returnAuthMsg>(.*?)<\/returnAuthMsg>/)?.[1];
+  if (authMsg) throw new Error(`API 인증 오류: ${authMsg}`);
+  if (!res.ok) throw new Error(`API 서버 오류 (HTTP ${res.status})`);
   let json;
   try {
     json = JSON.parse(text);
   } catch {
-    // 인증키 오류 등은 dataType과 상관없이 XML로 옴
-    const msg = text.match(/<returnAuthMsg>(.*?)<\/returnAuthMsg>/)?.[1];
-    throw new Error(msg ? `API 인증 오류: ${msg}` : `API 응답 오류 (HTTP ${res.status})`);
+    throw new Error("API 응답 형식이 올바르지 않아요");
   }
   return parseStations(json);
 };

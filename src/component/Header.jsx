@@ -3,7 +3,7 @@ import { NavLink } from "react-router-dom";
 const linkBase =
   "flex flex-1 flex-col items-center gap-1 rounded-xl py-2 text-[11px] font-medium transition lg:flex-none lg:py-3";
 const linkActive = "bg-blue-50 text-blue-600";
-const linkIdle = "text-slate-400 hover:bg-slate-100 hover:text-slate-700";
+const linkIdle = "text-slate-500 hover:bg-slate-100 hover:text-slate-700";
 const linkClass = ({ isActive }) => `${linkBase} ${isActive ? linkActive : linkIdle}`;
 
 const Header = () => {
@@ -18,17 +18,17 @@ const Header = () => {
           </div>
           <div className="text-xs font-bold tracking-tight">EV Spot</div>
         </NavLink>
-        <nav className="flex w-full gap-1 lg:flex-col lg:gap-2">
+        <nav aria-label="주요 메뉴" className="flex w-full gap-1 lg:flex-col lg:gap-2">
           <NavLink to="/map" className={linkClass}>
-            <span className="text-xl leading-none">🗺️</span>
+            <span aria-hidden="true" className="text-xl leading-none">🗺️</span>
             Map
           </NavLink>
           <NavLink to="/favorites" className={linkClass}>
-            <span className="text-xl leading-none">❤️</span>
+            <span aria-hidden="true" className="text-xl leading-none">❤️</span>
             Favorites
           </NavLink>
           <NavLink to="/about" className={linkClass}>
-            <span className="text-xl leading-none">ℹ️</span>
+            <span aria-hidden="true" className="text-xl leading-none">ℹ️</span>
             About
           </NavLink>
         </nav>

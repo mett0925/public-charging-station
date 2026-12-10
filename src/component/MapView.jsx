@@ -22,15 +22,30 @@ const makeInfoHtml = (station, fav) => {
 `;
 };
 
-const MapView = ({ selectedStation, stations = [] }) => {
+const hasCoords = (s) => Number.isFinite(s.lat) && Number.isFinite(s.lng) && s.lat !== 0 && s.lng !== 0;
+
+// fitKey: 이 값이 바뀌었을 때만 마커 범위로 지도를 맞춤 (검색·필터로는 지도가 움직이지 않게)
+const MapView = ({ selectedStation, stations = [], onSelect, fitKey }) => {
   const { isFavorite } = useFavoritesContext();
   const mapRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const markersRef = useRef([]);
   const infoRef = useRef(null);
   const openStationRef = useRef(null); // 지금 말풍선이 열려 있는 충전소
+  const fittedKeyRef = useRef(null);
   const favRef = useRef(isFavorite);
+  const onSelectRef = useRef(onSelect);
   const { ready, error } = useKakaoLoader();
+
+  useEffect(() => {
+    onSelectRef.current = onSelect;
+  }, [onSelect]);
+
+  const openInfo = (station, marker) => {
+    openStationRef.current = station;
+    infoRef.current.setContent(makeInfoHtml(station, favRef.current(station)));
+    infoRef.current.open(mapInstanceRef.current, marker);
+  };
 
   // 하트 토글 시 마커 재생성·지도 이동 없이 열린 말풍선 내용만 갱신
   useEffect(() => {
@@ -52,7 +67,7 @@ const MapView = ({ selectedStation, stations = [] }) => {
     infoRef.current = new kakao.maps.InfoWindow({ zIndex: 10, removable: true });
   }, [ready]);
 
-  // stations가 바뀌면 마커 다시 찍고, 지역이 바뀌어도 보이도록 마커 범위로 이동
+  // stations가 바뀌면 마커만 다시 찍음. 지도 범위 이동은 fitKey가 바뀐 경우에만
   useEffect(() => {
     if (!ready || !mapInstanceRef.current) return;
     const { kakao } = window;
@@ -63,38 +78,45 @@ const MapView = ({ selectedStation, stations = [] }) => {
     const bounds = new kakao.maps.LatLngBounds();
 
     stations.forEach((station) => {
-      if (!station.lat || !station.lng) return;
+      if (!hasCoords(station)) return;
       const position = new kakao.maps.LatLng(station.lat, station.lng);
       const marker = new kakao.maps.Marker({ position, map, title: station.statNm });
       marker.station = station;
       markersRef.current.push(marker);
       bounds.extend(position);
       kakao.maps.event.addListener(marker, "click", () => {
-        openStationRef.current = station;
-        infoRef.current.setContent(makeInfoHtml(station, favRef.current(station)));
-        infoRef.current.open(map, marker);
+        openInfo(station, marker);
+        onSelectRef.current?.(station);
       });
     });
-    if (markersRef.current.length) map.setBounds(bounds);
-  }, [ready, stations]);
 
-  // selectedStation이 바뀌면 지도 이동 + 말풍선 열기
+    if (fitKey && fitKey !== fittedKeyRef.current && markersRef.current.length) {
+      map.setBounds(bounds);
+      fittedKeyRef.current = fitKey;
+    }
+
+    // 열려 있던 말풍선은 새 마커에 다시 붙이고, 필터로 사라졌으면 닫음
+    const open = openStationRef.current;
+    if (open && infoRef.current.getMap()) {
+      const marker = markersRef.current.find((m) => isSameStation(m.station, open));
+      if (marker) infoRef.current.open(map, marker);
+      else {
+        infoRef.current.close();
+        openStationRef.current = null;
+      }
+    }
+  }, [ready, stations, fitKey]);
+
+  // selectedStation이 바뀌면 그 위치로 이동 + 말풍선 열기 (필터 변경으로는 다시 이동하지 않음)
   useEffect(() => {
-    if (!ready || !selectedStation || !mapInstanceRef.current) return;
-    const { lat, lng } = selectedStation;
-    if (!lat || !lng) return;
-
+    if (!ready || !selectedStation || !mapInstanceRef.current || !hasCoords(selectedStation)) return;
     const map = mapInstanceRef.current;
-    map.setCenter(new window.kakao.maps.LatLng(lat, lng));
-    map.setLevel(3);
+    if (map.getLevel() > 3) map.setLevel(3);
+    map.setCenter(new window.kakao.maps.LatLng(selectedStation.lat, selectedStation.lng));
 
     const marker = markersRef.current.find((m) => isSameStation(m.station, selectedStation));
-    if (marker) {
-      openStationRef.current = selectedStation;
-      infoRef.current.setContent(makeInfoHtml(selectedStation, favRef.current(selectedStation)));
-      infoRef.current.open(map, marker);
-    }
-  }, [ready, selectedStation, stations]);
+    if (marker) openInfo(selectedStation, marker);
+  }, [ready, selectedStation]);
 
   return (
     <div className="relative h-full w-full">

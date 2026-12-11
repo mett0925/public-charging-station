@@ -10,7 +10,8 @@ const escapeHtml = (s = "") =>
 const makeInfoHtml = (station, fav) => {
   const available = station.chargers.filter((c) => isAvailable(c.stat)).length;
   return `
-  <div class="p-2 min-w-[180px]">
+  <!-- 카카오 InfoWindow는 내용 크기로 말풍선을 그려서 폭을 고정하고 줄바꿈시켜야 글씨가 안 넘침 -->
+  <div style="width:240px;padding:8px;box-sizing:border-box;white-space:normal;word-break:keep-all;overflow-wrap:anywhere">
     <div class="font-semibold text-sm">
       <span class="inline-block w-4 text-center leading-none text-rose-500 ${fav ? "" : "text-lg"}">${fav ? "❤" : "♡"}</span>
       ${escapeHtml(station.statNm)}
